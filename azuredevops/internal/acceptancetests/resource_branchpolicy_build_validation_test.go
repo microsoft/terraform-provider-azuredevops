@@ -37,7 +37,34 @@ func TestAccBranchPolicyBuildValidation_basic(t *testing.T) {
 	})
 }
 
+func TestAccBranchPolicyBuildValidation_withoutDisplayName(t *testing.T) {
+	name := testutils.GenerateResourceName()
+	buildValidationTfNode := "azuredevops_branch_policy_build_validation.test"
+	resource.ParallelTest(t, resource.TestCase{
+		PreCheck:  func() { testutils.PreCheck(t, nil) },
+		Providers: testutils.GetProviders(),
+		Steps: []resource.TestStep{
+			{
+				Config: hclBuildValidationBasic(name, true, true, "", 720),
+				Check: resource.ComposeTestCheckFunc(
+					resource.TestCheckResourceAttrSet(buildValidationTfNode, "id"),
+					resource.TestCheckResourceAttr(buildValidationTfNode, "settings.0.display_name", ""),
+				),
+			}, {
+				ResourceName:      buildValidationTfNode,
+				ImportStateIdFunc: testutils.ComputeProjectQualifiedResourceImportID(buildValidationTfNode),
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+		},
+	})
+}
+
 func hclBuildValidationBasic(name string, enabled, blocking bool, displayName string, validDuration int) string {
+	displayNameAttr := ""
+	if displayName != "" {
+		displayNameAttr = fmt.Sprintf("display_name = %q", displayName)
+	}
 	return fmt.Sprintf(`
 resource "azuredevops_project" "test" {
   name        = "%[1]s"
@@ -68,7 +95,7 @@ resource "azuredevops_branch_policy_build_validation" "test" {
   enabled    = %[2]t
   blocking   = %[3]t
   settings {
-    display_name        = "%[4]s"
+    %[4]s
     valid_duration      = %[5]d
     build_definition_id = azuredevops_build_definition.test.id
     filename_patterns = [
@@ -82,5 +109,5 @@ resource "azuredevops_branch_policy_build_validation" "test" {
       match_type     = "Exact"
     }
   }
-}`, name, enabled, blocking, displayName, validDuration)
+}`, name, enabled, blocking, displayNameAttr, validDuration)
 }
