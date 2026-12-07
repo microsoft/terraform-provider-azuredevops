@@ -91,7 +91,7 @@ A `settings` block supports the following:
 
 * `build_definition_id` - (Required) The ID of the build to monitor for the policy.
 
-* `display_name` - (Required) The display name for the policy.
+* `display_name` - (Optional) The display name for the policy.
 
 * `manual_queue_only` - (Optional) If set to true, the build will need to be manually queued. Defaults to `false`
 

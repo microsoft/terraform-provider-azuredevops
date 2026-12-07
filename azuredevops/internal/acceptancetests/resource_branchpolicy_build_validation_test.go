@@ -16,16 +16,39 @@ func TestAccBranchPolicyBuildValidation_basic(t *testing.T) {
 		Providers: testutils.GetProviders(),
 		Steps: []resource.TestStep{
 			{
-				Config: hclBuildValidationBasic(name, true, true, "build validation", 0),
+				Config: hclBuildValidationBasic(name, true, true, `"build validation"`, 0),
 				Check: resource.ComposeTestCheckFunc(
 					resource.TestCheckResourceAttr(buildValidationTfNode, "enabled", "true"),
 					resource.TestCheckResourceAttr(buildValidationTfNode, "settings.0.filename_patterns.#", "3"),
 				),
 			}, {
-				Config: hclBuildValidationBasic(name, false, false, "build validation rename", 720),
+				Config: hclBuildValidationBasic(name, false, false, `"build validation rename"`, 720),
 				Check: resource.ComposeTestCheckFunc(
 					resource.TestCheckResourceAttr(buildValidationTfNode, "enabled", "false"),
 					resource.TestCheckResourceAttr(buildValidationTfNode, "settings.0.filename_patterns.#", "3"),
+				),
+			}, {
+				ResourceName:      buildValidationTfNode,
+				ImportStateIdFunc: testutils.ComputeProjectQualifiedResourceImportID(buildValidationTfNode),
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+		},
+	})
+}
+
+func TestAccBranchPolicyBuildValidation_withoutDisplayName(t *testing.T) {
+	name := testutils.GenerateResourceName()
+	buildValidationTfNode := "azuredevops_branch_policy_build_validation.test"
+	resource.ParallelTest(t, resource.TestCase{
+		PreCheck:  func() { testutils.PreCheck(t, nil) },
+		Providers: testutils.GetProviders(),
+		Steps: []resource.TestStep{
+			{
+				Config: hclBuildValidationBasic(name, true, true, "null", 720),
+				Check: resource.ComposeTestCheckFunc(
+					resource.TestCheckResourceAttrSet(buildValidationTfNode, "id"),
+					resource.TestCheckResourceAttr(buildValidationTfNode, "settings.0.display_name", ""),
 				),
 			}, {
 				ResourceName:      buildValidationTfNode,
@@ -68,7 +91,7 @@ resource "azuredevops_branch_policy_build_validation" "test" {
   enabled    = %[2]t
   blocking   = %[3]t
   settings {
-    display_name        = "%[4]s"
+    display_name        = %[4]s
     valid_duration      = %[5]d
     build_definition_id = azuredevops_build_definition.test.id
     filename_patterns = [
