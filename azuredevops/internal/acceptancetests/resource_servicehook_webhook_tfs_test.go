@@ -316,6 +316,52 @@ func TestAccServicehookWebhookTfs_WithResourceVersion(t *testing.T) {
 	})
 }
 
+func TestAccServicehookWebhookTfs_importWithoutResourceVersion(t *testing.T) {
+	projectName := testutils.GenerateResourceName()
+	url := "https://example.com/webhook"
+	var subscriptionID string
+
+	resourceType := "azuredevops_servicehook_webhook_tfs"
+	tfCheckNode := resourceType + ".test"
+
+	resource.ParallelTest(t, resource.TestCase{
+		PreCheck:     func() { testutils.PreCheck(t, nil) },
+		Providers:    testutils.GetProviders(),
+		CheckDestroy: CheckServicehookWebhookTfsDestroyed,
+		Steps: []resource.TestStep{
+			{
+				Config: HclServicehookWebhookTfsResourceWithGitPushEvent(projectName, url),
+				Check: resource.TestCheckResourceAttrWith(tfCheckNode, "id", func(v string) error {
+					subscriptionID = v
+					return nil
+				}),
+			},
+			{
+				PreConfig: func() {
+					clients := testutils.GetProvider().Meta().(*client.AggregatedClient)
+					id := uuid.MustParse(subscriptionID)
+					subscription, err := clients.ServiceHooksClient.GetSubscription(clients.Ctx, servicehooks.GetSubscriptionArgs{SubscriptionId: &id})
+					if err != nil {
+						t.Fatalf("getting subscription %s: %v", id, err)
+					}
+					subscription.ResourceVersion = nil
+					if _, err := clients.ServiceHooksClient.ReplaceSubscription(clients.Ctx, servicehooks.ReplaceSubscriptionArgs{
+						Subscription:   subscription,
+						SubscriptionId: &id,
+					}); err != nil {
+						t.Fatalf("removing resourceVersion from subscription %s: %v", id, err)
+					}
+				},
+				ResourceName:            tfCheckNode,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"resource_version"},
+				ImportStateCheck:        checkImportProject(),
+			},
+		},
+	})
+}
+
 func CheckServicehookWebhookTfsDestroyed(s *terraform.State) error {
 	clients := testutils.GetProvider().Meta().(*client.AggregatedClient)
 
