@@ -34,8 +34,9 @@ func ResourceBranchPolicyBuildValidation() *schema.Resource {
 			Required: true,
 		},
 		"display_name": {
-			Type:     schema.TypeString,
-			Optional: true,
+			Type:         schema.TypeString,
+			Optional:     true,
+			ValidateFunc: validation.StringIsNotEmpty,
 		},
 		"manual_queue_only": {
 			Type:     schema.TypeBool,
