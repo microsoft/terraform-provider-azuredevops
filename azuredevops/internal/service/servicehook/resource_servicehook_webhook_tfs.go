@@ -216,7 +216,10 @@ func flattenServicehookWebhookTfs(d *schema.ResourceData, subscription *serviceh
 	d.Set(eventType, eventConfig)
 	d.Set("project_id", (*subscription.PublisherInputs)["projectId"])
 	d.Set("url", (*subscription.ConsumerInputs)["url"])
-	d.Set("resource_version", *subscription.ResourceVersion)
+
+	if subscription.ResourceVersion != nil {
+		d.Set("resource_version", *subscription.ResourceVersion)
+	}
 
 	// Parse acceptUntrustedCerts
 	if acceptUntrustedCerts, exists := (*subscription.ConsumerInputs)["acceptUntrustedCerts"]; exists {
