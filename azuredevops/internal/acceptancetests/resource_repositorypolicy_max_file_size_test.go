@@ -64,7 +64,7 @@ func testAccRepoPolicyFileSizeUpdate(t *testing.T) {
 				Config: hclRepoPolicyFileSizeUpdate(projectName, repoName),
 				Check: resource.ComposeTestCheckFunc(
 					resource.TestCheckResourceAttr(fileSizeTfNode, "enabled", "true"),
-					resource.TestCheckResourceAttr(fileSizeTfNode, "max_file_size", "5"),
+					resource.TestCheckResourceAttr(fileSizeTfNode, "max_file_size", "25"),
 				),
 			}, {
 				ResourceName:      fileSizeTfNode,
@@ -119,7 +119,7 @@ func testAccProjectPolicyFileSizeUpdate(t *testing.T) {
 				Config: hclProjectPolicyFileSizeUpdate(projectName, repoName),
 				Check: resource.ComposeTestCheckFunc(
 					resource.TestCheckResourceAttr(fileSizeTfNode, "enabled", "true"),
-					resource.TestCheckResourceAttr(fileSizeTfNode, "max_file_size", "5"),
+					resource.TestCheckResourceAttr(fileSizeTfNode, "max_file_size", "300"),
 				),
 			}, {
 				ResourceName:      fileSizeTfNode,
@@ -174,7 +174,7 @@ resource "azuredevops_repository_policy_max_file_size" "test" {
   project_id     = azuredevops_project.test.id
   enabled        = true
   blocking       = true
-  max_file_size  = 5
+  max_file_size  = 25
   repository_ids = [azuredevops_git_repository.test.id]
 }`, projectAndRepo)
 }
@@ -202,7 +202,7 @@ resource "azuredevops_repository_policy_max_file_size" "test" {
   project_id    = azuredevops_project.test.id
   enabled       = true
   blocking      = true
-  max_file_size = 5
+  max_file_size = 300
   depends_on    = [azuredevops_git_repository.test]
 }`, projectAndRepo)
 }
