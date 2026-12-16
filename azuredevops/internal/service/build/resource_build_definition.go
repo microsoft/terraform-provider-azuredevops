@@ -886,7 +886,6 @@ func flattenRepository(buildDefinition *build.BuildDefinition) (interface{}, err
 		"yml_path":              yamlFilePath,
 		"repo_id":               *buildDefinition.Repository.Id,
 		"repo_type":             *buildDefinition.Repository.Type,
-		"branch_name":           strings.TrimPrefix(*buildDefinition.Repository.DefaultBranch, "refs/heads/"),
 		"github_enterprise_url": githubEnterpriseUrl,
 		"url":                   *buildDefinition.Repository.Url,
 	}}
@@ -904,6 +903,11 @@ func flattenRepository(buildDefinition *build.BuildDefinition) (interface{}, err
 			repo[0]["report_build_status"] = reportBuildStatus
 		}
 	}
+
+	if buildDefinition.Repository.DefaultBranch != nil {
+		repo[0]["branch_name"] = strings.TrimPrefix(*buildDefinition.Repository.DefaultBranch, "refs/heads/")
+	}
+
 	return repo, nil
 }
 
