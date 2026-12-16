@@ -259,6 +259,10 @@ A `initialization` - block supports the following:
 
     ~>**Note** At least `service_connection_id` or `username/password` needs to be set to import private repository.
 
+* `author_name` (Optional) The name of the author and committer of the initial commit. Used if the `init_type` is `Clean`. If neither `author_name` nor `author_email` is set, Azure DevOps uses the identity that creates the repository.
+
+* `author_email` (Optional) The email of the author and committer of the initial commit. Used if the `init_type` is `Clean`. Set it when a commit author email policy (`azuredevops_repository_policy_author_email_pattern`) covers the project: an identity without an email, such as a service principal, otherwise creates a commit with an empty author email, which the policy rejects.
+
 ## Attributes Reference
 
 In addition to all arguments above, except `initialization`, the following attributes are exported:
