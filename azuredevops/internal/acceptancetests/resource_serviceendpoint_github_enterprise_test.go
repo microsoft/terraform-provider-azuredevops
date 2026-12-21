@@ -89,6 +89,12 @@ func TestAccServiceEndpointGitHubEnterprise_oauthBasic(t *testing.T) {
 					testutils.CheckServiceEndpointExistsWithName(tfSvcEpNode, serviceEndpointName),
 				),
 			},
+			{
+				ResourceName:      tfSvcEpNode,
+				ImportStateIdFunc: testutils.ComputeProjectQualifiedResourceImportID(tfSvcEpNode),
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
 		},
 	})
 }

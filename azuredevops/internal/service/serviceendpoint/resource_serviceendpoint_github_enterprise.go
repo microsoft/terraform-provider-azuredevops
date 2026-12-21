@@ -143,13 +143,14 @@ func flattenServiceEndpointGitHubEnterprise(d *schema.ResourceData, serviceEndpo
 					d.Set("auth_personal", authPersonal)
 				}
 			}
-		}
-		if strings.EqualFold(*serviceEndpoint.Authorization.Scheme, "OAuth") {
-			d.Set("auth_oauth", &[]map[string]interface{}{
-				{
-					"oauth_configuration_id": (*serviceEndpoint.Authorization.Parameters)["ConfigurationId"],
-				},
-			})
+
+			if strings.EqualFold(*serviceEndpoint.Authorization.Scheme, "OAuth2") {
+				d.Set("auth_oauth", &[]map[string]interface{}{
+					{
+						"oauth_configuration_id": (*serviceEndpoint.Authorization.Parameters)["ConfigurationId"],
+					},
+				})
+			}
 		}
 
 		if serviceEndpoint.Url != nil {
