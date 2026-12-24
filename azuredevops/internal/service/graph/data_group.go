@@ -152,8 +152,8 @@ func getGroupsForDescriptor(clients *client.AggregatedClient, projectDescriptor 
 				groups = append(groups, filteredGroups...)
 			} else {
 				for _, grp := range *newGroups {
-					domain := strings.ToLower(*grp.Domain)
-					if grp.Domain != nil && strings.HasPrefix(domain, "vstfs:///classification/teamproject/") {
+					if grp.Domain != nil && (strings.HasPrefix(strings.ToLower(*grp.Domain), "vstfs:///classification/teamproject/") ||
+						(grp.Origin != nil && *grp.Origin == "aad")) {
 						filteredGroups = append(filteredGroups, grp)
 					}
 				}

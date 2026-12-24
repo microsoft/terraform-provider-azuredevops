@@ -50,7 +50,7 @@ The following arguments are supported:
 
 ---
 
-* `project_id` - (Optional) The ID of the Project. If `project_id` is not specified the project collection groups will be searched.
+* `project_id` - (Optional) The ID of the Project. If `project_id` is not specified the project collection groups will be searched. When `project_id` is specified, the project groups and the Microsoft Entra ID groups that are members of a project group will be searched.
 
 ## Attributes Reference
 

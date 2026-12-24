@@ -2,6 +2,7 @@ package acceptancetests
 
 import (
 	"fmt"
+	"os"
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -81,6 +82,30 @@ func TestAccGroupDataSource_ReadersResolvesWithProjectID(t *testing.T) {
 	})
 }
 
+func TestAccGroupDataSource_EntraGroupResolvesWithProjectID(t *testing.T) {
+	if os.Getenv("AZDO_TEST_AAD_GROUP_ID") == "" {
+		t.Skip("Skip test due to `AZDO_TEST_AAD_GROUP_ID` not set")
+	}
+	projectName := testutils.GenerateResourceName()
+	originId := os.Getenv("AZDO_TEST_AAD_GROUP_ID")
+	tfNode := "data.azuredevops_group.test"
+
+	resource.Test(t, resource.TestCase{
+		PreCheck:  func() { testutils.PreCheck(t, &[]string{"AZDO_TEST_AAD_GROUP_ID"}) },
+		Providers: testutils.GetProviders(),
+		Steps: []resource.TestStep{
+			{
+				Config: hclGroupDataEntraGroupInProject(projectName, originId),
+				Check: resource.ComposeTestCheckFunc(
+					resource.TestCheckResourceAttrPair(tfNode, "descriptor", "azuredevops_group.entra", "descriptor"),
+					resource.TestCheckResourceAttr(tfNode, "origin", "aad"),
+					resource.TestCheckResourceAttr(tfNode, "origin_id", originId),
+				),
+			},
+		},
+	})
+}
+
 func hclGroupDataBasic(projectName, groupName string) string {
 	return fmt.Sprintf(`
 resource "azuredevops_project" "test" {
@@ -134,6 +159,34 @@ data "azuredevops_group" "project_readers" {
   depends_on = [azuredevops_group_membership.make_collection_visible]
 }
 `, projectName)
+}
+
+func hclGroupDataEntraGroupInProject(projectName, originId string) string {
+	return fmt.Sprintf(`
+resource "azuredevops_project" "test" {
+  name = "%s"
+}
+
+resource "azuredevops_group" "entra" {
+  origin_id = "%s"
+}
+
+data "azuredevops_group" "contributors" {
+  name       = "Contributors"
+  project_id = azuredevops_project.test.id
+}
+
+resource "azuredevops_group_membership" "test" {
+  group   = data.azuredevops_group.contributors.descriptor
+  members = [azuredevops_group.entra.descriptor]
+}
+
+data "azuredevops_group" "test" {
+  name       = azuredevops_group.entra.display_name
+  project_id = azuredevops_project.test.id
+  depends_on = [azuredevops_group_membership.test]
+}
+`, projectName, originId)
 }
 
 func testAccCheckCollectionGroupNotInProjectGroup(projectGroupNode string, collectionGroupNode string) resource.TestCheckFunc {

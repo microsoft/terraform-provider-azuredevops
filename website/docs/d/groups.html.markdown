@@ -30,7 +30,7 @@ data "azuredevops_groups" "example-project-groups" {
 
 The following arguments are supported:
 
-* `project_id` - (Optional) The ID of the Project. If no project ID is specified all groups of an organization will be returned
+* `project_id` - (Optional) The ID of the Project. If no project ID is specified all groups of an organization will be returned. When `project_id` is specified, the project groups and the Microsoft Entra ID groups that are members of a project group will be returned.
 
 ## Attributes Reference
 
