@@ -226,17 +226,25 @@ func flattenServicehookWebhookTfs(d *schema.ResourceData, subscription *serviceh
 		if acceptBool, err := strconv.ParseBool(acceptUntrustedCerts); err == nil {
 			d.Set("accept_untrusted_certs", acceptBool)
 		}
+	} else {
+		d.Set("accept_untrusted_certs", false)
 	}
 
 	// Set resource details and messages
 	if resourceDetails, exists := (*subscription.ConsumerInputs)["resourceDetailsToSend"]; exists {
 		d.Set("resource_details_to_send", resourceDetails)
+	} else {
+		d.Set("resource_details_to_send", "all")
 	}
 	if messages, exists := (*subscription.ConsumerInputs)["messagesToSend"]; exists {
 		d.Set("messages_to_send", messages)
+	} else {
+		d.Set("messages_to_send", "all")
 	}
 	if detailedMessages, exists := (*subscription.ConsumerInputs)["detailedMessagesToSend"]; exists {
 		d.Set("detailed_messages_to_send", detailedMessages)
+	} else {
+		d.Set("detailed_messages_to_send", "all")
 	}
 
 	// Parse HTTP headers
