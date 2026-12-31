@@ -133,7 +133,7 @@ The configuration for `authorization_type=Kubeconfig`.
 
 * `kube_config` - (Required) The content of the kubeconfig in yaml notation to be used to communicate with the API-Server of Kubernetes.
 
-* `accept_untrusted_certs` - (Optional) Set this option to allow clients to accept a self-signed certificate.
+* `accept_untrusted_certs` - (Optional) Set this option to allow clients to accept a self-signed certificate. Defaults to `true`.
 
 * `cluster_context` - (Optional) Context within the kubeconfig file that is to be used for identifying the cluster. Default value is the current-context set in kubeconfig.
 
