@@ -572,12 +572,17 @@ func flattenKeyVault(d *schema.ResourceData, variableGroup *taskagent.VariableGr
 	keyVault := []map[string]interface{}{{
 		"name":                providerData.Vault,
 		"service_endpoint_id": providerData.ServiceEndpointId.String(),
+		// search_depth is not stored in Azure DevOps; default to the
+		// schema default so imports do not land on 0 (see #1632).
+		"search_depth": 20,
 	}}
 
 	keyVaultRaw := d.Get("key_vault").([]interface{})
 	if len(keyVaultRaw) == 1 {
 		kvConfigures := keyVaultRaw[0].(map[string]interface{})
-		keyVault[0]["search_depth"] = kvConfigures["search_depth"].(int)
+		if depth := kvConfigures["search_depth"].(int); depth > 0 {
+			keyVault[0]["search_depth"] = depth
+		}
 	}
 
 	return keyVault, nil
