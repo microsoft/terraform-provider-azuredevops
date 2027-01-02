@@ -50,6 +50,8 @@ type repoInitializationMeta struct {
 	serviceConnectionID string
 	userName            string
 	password            string
+	authorName          string
+	authorEmail         string
 }
 
 // ResourceGitRepository schema and implementation for git repo resource
@@ -149,6 +151,18 @@ func ResourceGitRepository() *schema.Resource {
 							ConflictsWith: []string{
 								"initialization.0.service_connection_id",
 							},
+						},
+
+						"author_name": {
+							Type:         schema.TypeString,
+							Optional:     true,
+							ValidateFunc: validation.StringIsNotWhiteSpace,
+						},
+
+						"author_email": {
+							Type:         schema.TypeString,
+							Optional:     true,
+							ValidateFunc: validation.StringIsNotWhiteSpace,
 						},
 					},
 				},
@@ -472,7 +486,19 @@ func waitForBranch(clients *client.AggregatedClient, repoName *string, projectID
 	return nil
 }
 
-func initializeGitRepository(clients *client.AggregatedClient, repo *git.GitRepository, defaultBranch *string) error {
+// author returns the configured author of the initial commit, or nil to let
+// Azure DevOps use the identity that pushes.
+func (meta *repoInitializationMeta) author() *git.GitUserDate {
+	if meta.authorName == "" && meta.authorEmail == "" {
+		return nil
+	}
+	return &git.GitUserDate{
+		Name:  converter.String(meta.authorName),
+		Email: converter.String(meta.authorEmail),
+	}
+}
+
+func initializeGitRepository(clients *client.AggregatedClient, repo *git.GitRepository, defaultBranch *string, author *git.GitUserDate) error {
 	branchName := converter.ToString(defaultBranch, "")
 	if strings.EqualFold(branchName, "") {
 		branchName = "refs/heads/master"
@@ -489,7 +515,9 @@ func initializeGitRepository(clients *client.AggregatedClient, repo *git.GitRepo
 			},
 			Commits: &[]git.GitCommitRef{
 				{
-					Comment: converter.String("Initial commit."),
+					Author:    author,
+					Committer: author,
+					Comment:   converter.String("Initial commit."),
 					Changes: &[]interface{}{
 						git.Change{
 							ChangeType: &git.VersionControlChangeTypeValues.Add,
@@ -615,6 +643,8 @@ func expandGitRepository(d *schema.ResourceData) (*git.GitRepository, *repoIniti
 			serviceConnectionID: initValues["service_connection_id"].(string),
 			userName:            initValues["username"].(string),
 			password:            password,
+			authorName:          initValues["author_name"].(string),
+			authorEmail:         initValues["author_email"].(string),
 		}
 
 		if strings.EqualFold(initialization.initType, "clean") {
@@ -728,7 +758,7 @@ func initializeRepository(clients *client.AggregatedClient, initialization *repo
 		}
 
 		if strings.EqualFold(initialization.initType, string(RepoInitTypeValues.Clean)) {
-			err := initializeGitRepository(clients, repository, repository.DefaultBranch)
+			err := initializeGitRepository(clients, repository, repository.DefaultBranch, initialization.author())
 			if err != nil {
 				return fmt.Errorf("initializing repository in Azure DevOps: %+v ", err)
 			}

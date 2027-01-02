@@ -229,8 +229,86 @@ func TestGitRepo_Initialize_UsesTheDefaultBranch(t *testing.T) {
 		Return(nil, nil).
 		Times(1)
 
-	err := initializeGitRepository(clients, &repo, &defaultBranch)
+	err := initializeGitRepository(clients, &repo, &defaultBranch, nil)
 	require.Nil(t, err, fmt.Sprintf("Error was %v", err))
+}
+
+// verifies that a configured author is used as author and committer of the initial commit
+func TestGitRepo_Initialize_UsesTheConfiguredAuthor(t *testing.T) {
+	ctrl := gomock.NewController(t)
+	defer ctrl.Finish()
+
+	reposClient := azdosdkmocks.NewMockGitClient(ctrl)
+	clients := &client.AggregatedClient{
+		GitReposClient: reposClient,
+		Ctx:            context.Background(),
+	}
+
+	repoName := "test-repository"
+	projectName := "test-project"
+	repo := git.GitRepository{
+		Name: &repoName,
+		Project: &core.TeamProjectReference{
+			Name: &projectName,
+		},
+	}
+	defaultBranch := "refs/heads/main"
+
+	initialization := &repoInitializationMeta{
+		initType:    string(RepoInitTypeValues.Clean),
+		authorName:  "Pipeline",
+		authorEmail: "pipeline@example.com",
+	}
+	author := &git.GitUserDate{
+		Name:  converter.String("Pipeline"),
+		Email: converter.String("pipeline@example.com"),
+	}
+
+	expectedArgs := git.CreatePushArgs{
+		RepositoryId: repo.Name,
+		Project:      repo.Project.Name,
+		Push: &git.GitPush{
+			RefUpdates: &[]git.GitRefUpdate{
+				{
+					Name:        converter.String(defaultBranch),
+					OldObjectId: converter.String("0000000000000000000000000000000000000000"),
+				},
+			},
+			Commits: &[]git.GitCommitRef{
+				{
+					Author:    author,
+					Committer: author,
+					Comment:   converter.String("Initial commit."),
+					Changes: &[]interface{}{
+						git.Change{
+							ChangeType: &git.VersionControlChangeTypeValues.Add,
+							Item: git.GitItem{
+								Path: converter.String("/README.md"),
+							},
+							NewContent: &git.ItemContent{
+								ContentType: &git.ItemContentTypeValues.RawText,
+								Content:     repo.Project.Name,
+							},
+						},
+					},
+				},
+			},
+		},
+	}
+	reposClient.
+		EXPECT().
+		CreatePush(clients.Ctx, expectedArgs).
+		Return(nil, nil).
+		Times(1)
+
+	err := initializeGitRepository(clients, &repo, &defaultBranch, initialization.author())
+	require.Nil(t, err, fmt.Sprintf("Error was %v", err))
+}
+
+// verifies that no author is sent when none is configured
+func TestGitRepo_InitializationAuthor_NilWhenNotConfigured(t *testing.T) {
+	initialization := &repoInitializationMeta{initType: string(RepoInitTypeValues.Clean)}
+	require.Nil(t, initialization.author())
 }
 
 // verifies that the resource ID is used for reads if the ID is set
